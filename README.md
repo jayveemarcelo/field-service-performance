@@ -16,6 +16,8 @@ The data is generated. The company in it is invented, and no real customer or pe
 - **96 late orders are waiting on a supplier or the customer.** Those need a different conversation from the 51 the team can move itself.
 - **$5.17 million of finished work isn't billed yet.** $774,000 of it is on jobs that also have a late order.
 
+![The Unbilled Work page. $5.17 million of finished work hasn't been billed, and $774,000 of it is on jobs with a late order.](images/unbilled-work.webp)
+
 ## What's Here
 
 | Folder | What It Holds |
