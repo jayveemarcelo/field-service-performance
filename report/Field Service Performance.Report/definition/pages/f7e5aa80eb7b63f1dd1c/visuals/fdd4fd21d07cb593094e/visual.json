@@ -5,7 +5,7 @@
     "x": 811,
     "y": 286,
     "z": 25000,
-    "height": 220,
+    "height": 203,
     "width": 453,
     "tabOrder": 25000
   },
@@ -323,7 +323,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'On Time by Branch'"
+                  "Value": "'On Time by Branch vs 90% Target'"
                 }
               }
             }
@@ -336,14 +336,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Dashed line is the 90% target'"
+                  "Value": "false"
                 }
               }
             }
@@ -403,7 +396,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'On Time by Branch. Dashed line is the 90% target'"
+                  "Value": "'On Time by Branch vs 90% Target'"
                 }
               }
             }
