@@ -1,0 +1,22 @@
+/// Values for the slider on the trends page.
+table 'Extra Orders'
+
+	column 'Extra Orders per Week'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Extra Orders per Week
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition 'Extra Orders' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromList(List.Numbers(0, 41), Splitter.SplitByNothing(), {"Extra Orders per Week"}),
+				    Typed = Table.TransformColumnTypes(Source, {{"Extra Orders per Week", Int64.Type}})
+				in
+				    Typed

@@ -1,0 +1,8 @@
+AgingKey,Days from Goal,Aging Status
+1,11+ Days Left,On Time
+2,4-10 Days Left,On Time
+3,0-3 Days Left,Due Soon
+4,1-7 Days Late,Past Due
+5,8-30 Days Late,Past Due
+6,31+ Days Late,Past Due
+0,Not Open,Not Open

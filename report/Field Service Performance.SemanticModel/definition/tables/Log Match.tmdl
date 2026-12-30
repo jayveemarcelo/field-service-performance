@@ -1,0 +1,35 @@
+/// Result of comparing each open order with the dispatch log.
+table 'Log Match'
+
+	column MatchKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: MatchKey
+
+	column 'Match Result'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Match Result
+		sortByColumn: MatchKey
+
+	column 'How to Fix It'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: How to Fix It
+
+	partition 'Log Match' = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "ZVDLbsMwDLv7K/gBPux97zYUHdZkQLsf8GwlNpZaga0s6d8PdgoMxW6SSIqUGiPWv9NZN6XAgfI0iN7xDGFsw4I3UbcrSE63LD7EvmBdWNSdPoqRKeM1dB2lrDd9IgJHiCdkMT3BRIdpdEaoDnlwlJDIcnLqXjch57KwS3zCnnu9cW7lpcITro0LeazxBu7Vg24ZF98Qq2gbhqHUf66X5kr4qPchCzl8zsGSPtCJf9ZQtEgySDyvOf4pn/RzMtF67ExGy9XzKCYJzBURRiA+ZHxVuropD8OLJ/tNTn/E4QweKa7HZZhEsCuofgE="
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"MatchKey", "Match Result", "How to Fix It"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"MatchKey", Int64.Type}, {"Match Result", type text}, {"How to Fix It", type text}}, "en-US")
+				in
+				    Typed

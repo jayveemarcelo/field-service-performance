@@ -1,0 +1,1076 @@
+/// All calculations in one place.
+table 'Key Measures'
+
+	/// Orders not finished yet. Leaves out canceled orders and orders on hold.
+	measure 'Open Orders' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[AgingKey] > 0 ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Open longer than the goal for its order type.
+	measure 'Past Due' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( Aging[Aging Status] = "Past Due" ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Still on time, with 3 days or fewer left.
+	measure 'Due Soon' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( Aging[Aging Status] = "Due Soon" ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Open and still inside the goal, including orders due soon.
+	measure 'On Time' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( Aging[Aging Status] IN { "On Time", "Due Soon" } ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Share of open orders still inside the goal.
+	measure 'On Time %' = ```
+			DIVIDE ( [On Time] + 0, [Open Orders] )
+			```
+		formatString: 0.0%
+		displayFolder: Open Orders
+
+	/// Half of open orders are older than this, in days.
+	measure 'Median Age' = ```
+			CALCULATE ( MEDIAN ( Orders[Age] ), KEEPFILTERS ( Orders[AgingKey] > 0 ) )
+			```
+		formatString: #,0.0
+		displayFolder: Open Orders
+
+	/// How far past the goal the late orders are.
+	measure 'Average Days Late' = ```
+			CALCULATE ( AVERAGE ( Orders[Days Left] ), KEEPFILTERS ( Aging[Aging Status] = "Past Due" ) ) * -1
+			```
+		formatString: #,0.0
+		displayFolder: Open Orders
+
+	/// Past due orders that need a supplier or the customer to act.
+	measure 'Waiting on Others' = ```
+			CALCULATE ( [Past Due], KEEPFILTERS ( Stage[Who Can Move It] IN { "Supplier", "Customer" } ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Open orders with no team in the log or the service system.
+	measure 'Not Assigned' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( Team[TeamKey] = 0 ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Open orders more than 30 days past the goal.
+	measure '31+ Days Late' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( Aging[AgingKey] = 6 ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Days allowed for the order type.
+	measure 'Goal Days' = ```
+			IF ( HASONEVALUE ( 'Order Type'[Order Type] ), SELECTEDVALUE ( 'Order Type'[Goal Days] ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Days since the order was opened. For order lists.
+	measure 'Order Age' = ```
+			CALCULATE ( SUM ( Orders[Age] ), KEEPFILTERS ( Orders[AgingKey] > 0 ) )
+			```
+		formatString: #,0
+		displayFolder: Open Orders
+
+	/// Days until the goal. Negative means late. For order lists.
+	measure 'Order Days Left' = ```
+			CALCULATE ( SUM ( Orders[Days Left] ), KEEPFILTERS ( Orders[AgingKey] > 0 ) )
+			```
+		formatString: #,0;-#,0;0
+		displayFolder: Open Orders
+
+	/// The day the open orders were counted.
+	measure 'Data Date' = ```
+			CALCULATE ( MAX ( 'Snapshot'[Data Date] ), REMOVEFILTERS ( ) )
+			```
+		formatString: mmm d, yyyy
+		displayFolder: Dates
+
+	/// Orders open on the last day of the period.
+	measure 'Open at Month End' = ```
+			VAR _Day = MIN ( MAX ( 'Calendar'[Date] ), [Data Date] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Orders past due on the last day of the period.
+	measure 'Past Due at Month End' = ```
+			VAR _Day = MIN ( MAX ( 'Calendar'[Date] ), [Data Date] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( Orders[Due] < _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Open orders 28 days before the data date.
+	measure 'Open 4 Weeks Ago' = ```
+			VAR _Day = [Data Date] - 28
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Past due orders 28 days before the data date.
+	measure 'Past Due 4 Weeks Ago' = ```
+			VAR _Day = [Data Date] - 28
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( Orders[Due] < _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Past due orders 56 days before the data date.
+	measure 'Past Due 8 Weeks Ago' = ```
+			VAR _Day = [Data Date] - 56
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( Orders[Due] < _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Past due orders on the data date, whatever period is picked.
+	measure 'Past Due Now' = ```
+			VAR _Day = [Data Date]
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( Orders[Due] < _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Past due orders on January 1.
+	measure 'Past Due on January 1' = ```
+			VAR _Day = DATE ( 2026, 1, 1 )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Orders ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        KEEPFILTERS ( Orders[Counted] = 1 ),
+			        KEEPFILTERS ( Orders[Opened] <= _Day ),
+			        KEEPFILTERS ( Orders[Due] < _Day ),
+			        KEEPFILTERS ( FILTER ( ALL ( Orders[Finished] ), ISBLANK ( Orders[Finished] ) || Orders[Finished] > _Day ) )
+			    )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Orders opened in the period.
+	measure 'Opened Orders' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[Counted] = 1 ) )
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Orders finished in the period.
+	measure 'Finished Orders' = ```
+			CALCULATE (
+			    COUNTROWS ( Orders ),
+			    KEEPFILTERS ( Orders[Counted] = 1 ),
+			    KEEPFILTERS ( NOT ISBLANK ( Orders[Finished] ) ),
+			    USERELATIONSHIP ( Orders[Finished], 'Calendar'[Date] )
+			)
+			```
+		formatString: #,0
+		displayFolder: Over Time
+
+	/// Share of finished orders that met the goal.
+	measure 'Finished On Time %' = ```
+			DIVIDE ( CALCULATE ( [Finished Orders], KEEPFILTERS ( Orders[Finished On Time] = 1 ) ), [Finished Orders] )
+			```
+		formatString: 0.0%
+		displayFolder: Over Time
+
+	/// Average weekly change in past due orders over the last 8 weeks.
+	measure 'Weekly Growth' = ```
+			( [Past Due Now] - [Past Due 8 Weeks Ago] ) / 8
+			```
+		formatString: +#,0.0;-#,0.0;0
+		displayFolder: Clear the List
+
+	/// Weeks until no order is past due at the pace picked on the page.
+	measure 'Weeks to Clear' = ```
+			VAR _Net = SELECTEDVALUE ( 'Extra Orders'[Extra Orders per Week], 0 ) - [Weekly Growth]
+			RETURN
+			    IF ( _Net > 0, ROUNDUP ( [Past Due Now] / _Net, 0 ) )
+			```
+		formatString: #,0
+		displayFolder: Clear the List
+
+	/// Open orders where the log and the service system agree.
+	measure 'Matched Orders' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( 'Log Match'[MatchKey] = 1 ) )
+			```
+		formatString: #,0
+		displayFolder: Dispatch Log
+
+	/// Share of all open orders that agree with the dispatch log.
+	measure 'Match Rate' = ```
+			DIVIDE ( [Matched Orders] + 0, [Open Orders] )
+			```
+		formatString: 0.0%
+		displayFolder: Dispatch Log
+
+	/// Open orders whose log entry is missing, repeated, blank, or different.
+	measure 'Orders to Fix' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( 'Log Match'[MatchKey] IN { 2, 3, 4, 5 } ) )
+			```
+		formatString: #,0
+		displayFolder: Dispatch Log
+
+	/// Past due orders whose log entry needs a fix.
+	measure 'Late Orders to Fix' = ```
+			CALCULATE ( [Past Due], KEEPFILTERS ( 'Log Match'[MatchKey] IN { 2, 3, 4, 5 } ) )
+			```
+		formatString: #,0
+		displayFolder: Dispatch Log
+
+	/// Open orders at a branch that doesn't keep a dispatch log.
+	measure 'No Log at Branch' = ```
+			CALCULATE ( [Open Orders], KEEPFILTERS ( 'Log Match'[MatchKey] = 6 ) )
+			```
+		formatString: #,0
+		displayFolder: Dispatch Log
+
+	/// Billing rows that match one job in the service system.
+	measure 'Matched Jobs' = ```
+			CALCULATE ( COUNTROWS ( Billing ), KEEPFILTERS ( 'Billing Match'[ResultKey] = 1 ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// Work done minus work billed, for matched jobs. Jobs billed ahead reduce it.
+	measure 'Unbilled Work' = ```
+			CALCULATE ( SUM ( Billing[Unbilled] ), KEEPFILTERS ( 'Billing Match'[ResultKey] = 1 ) )
+			```
+		formatString: \$#,0
+		displayFolder: Billing
+
+	/// Value of all work done on matched jobs.
+	measure 'Work Done to Date' = ```
+			CALCULATE ( SUM ( Billing[Work Done] ), KEEPFILTERS ( 'Billing Match'[ResultKey] = 1 ) )
+			```
+		formatString: \$#,0
+		displayFolder: Billing
+
+	/// Total billed on matched jobs.
+	measure 'Billed to Date' = ```
+			CALCULATE ( SUM ( Billing[Billed] ), KEEPFILTERS ( 'Billing Match'[ResultKey] = 1 ) )
+			```
+		formatString: \$#,0
+		displayFolder: Billing
+
+	/// Readable amounts typed in the billing sheet, for matched jobs.
+	measure 'Billed This Month' = ```
+			CALCULATE ( SUM ( Billing[Amount Read] ), KEEPFILTERS ( 'Billing Match'[ResultKey] = 1 ) )
+			```
+		formatString: \$#,0
+		displayFolder: Billing
+
+	/// Unbilled work with nothing left to wait for.
+	measure 'Ready to Invoice' = ```
+			CALCULATE ( [Unbilled Work], KEEPFILTERS ( 'Billing Step'[StepKey] = 7 ) )
+			```
+		formatString: \$#,0
+		displayFolder: Billing
+
+	/// Unbilled work on jobs with at least one past due order.
+	measure 'Held Up by Late Orders' = ```
+			CALCULATE ( [Unbilled Work], FILTER ( VALUES ( Job[JobKey] ), [Past Due] > 0 ) )
+			```
+		formatString: \$#,0
+		displayFolder: Billing
+
+	/// This group's share of matched jobs.
+	measure 'Share of Jobs' = ```
+			DIVIDE ( [Matched Jobs], CALCULATE ( [Matched Jobs], ALLSELECTED ( ) ) )
+			```
+		formatString: 0.0%
+		displayFolder: Billing
+
+	/// This group's share of unbilled work.
+	measure 'Share of Unbilled' = ```
+			DIVIDE ( [Unbilled Work], CALCULATE ( [Unbilled Work], ALLSELECTED ( ) ) )
+			```
+		formatString: 0.0%
+		displayFolder: Billing
+
+	/// Matched jobs where the next step belongs to operations.
+	measure 'Jobs with Operations' = ```
+			CALCULATE ( [Matched Jobs], KEEPFILTERS ( 'Billing Step'[Who Acts Next] = "Operations" ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// Matched jobs where the next step belongs to customer.
+	measure 'Jobs with the Customer' = ```
+			CALCULATE ( [Matched Jobs], KEEPFILTERS ( 'Billing Step'[Who Acts Next] = "Customer" ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// Matched jobs where the next step belongs to finance.
+	measure 'Jobs with Finance' = ```
+			CALCULATE ( [Matched Jobs], KEEPFILTERS ( 'Billing Step'[Who Acts Next] = "Finance" ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// Matched jobs where the next step belongs to supplier.
+	measure 'Jobs with a Supplier' = ```
+			CALCULATE ( [Matched Jobs], KEEPFILTERS ( 'Billing Step'[Who Acts Next] = "Supplier" ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// Matched jobs billed for more than the work done.
+	measure 'Jobs Billed Ahead' = ```
+			CALCULATE ( [Matched Jobs], KEEPFILTERS ( Billing[Unbilled] < 0 ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// Closed jobs that still have work to bill.
+	measure 'Closed but Unbilled' = ```
+			CALCULATE ( [Matched Jobs], KEEPFILTERS ( 'Billing Step'[StepKey] = 8 ), KEEPFILTERS ( Billing[Unbilled] > 0 ) )
+			```
+		formatString: #,0
+		displayFolder: Billing
+
+	/// All rows typed in the billing sheet.
+	measure 'Billing Rows' = ```
+			COUNTROWS ( Billing )
+			```
+		formatString: #,0
+		displayFolder: Billing Sheet
+
+	/// Share of billing rows that match a job.
+	measure 'Billing Match Rate' = ```
+			DIVIDE ( [Matched Jobs], [Billing Rows] )
+			```
+		formatString: 0.0%
+		displayFolder: Billing Sheet
+
+	/// Rows kept out of the billing totals.
+	measure 'Rows Left Out' = ```
+			CALCULATE ( [Billing Rows], KEEPFILTERS ( 'Billing Match'[ResultKey] > 1 ) )
+			```
+		formatString: #,0
+		displayFolder: Billing Sheet
+
+	/// Rows where the amount billed this month isn't a number.
+	measure 'Unreadable Amounts' = ```
+			CALCULATE ( [Billing Rows], KEEPFILTERS ( Billing[Amount Check] = "Unreadable" ) )
+			```
+		formatString: #,0
+		displayFolder: Billing Sheet
+
+	/// Unfinished orders minus past due and on time. Should be zero.
+	measure 'Open Orders Check' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[Counted] = 1 ), KEEPFILTERS ( ISBLANK ( Orders[Finished] ) ) ) - [Past Due] - [On Time] + 0
+			```
+		formatString: #,0
+		displayFolder: Checks
+
+	/// Unfinished orders minus the sum of the aging groups. Should be zero.
+	measure 'Aging Check' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[Counted] = 1 ), KEEPFILTERS ( ISBLANK ( Orders[Finished] ) ) ) - SUMX ( VALUES ( Aging[Days from Goal] ), [Open Orders] ) + 0
+			```
+		formatString: #,0
+		displayFolder: Checks
+
+	/// Unfinished orders minus every log result. Should be zero.
+	measure 'Log Match Check' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[Counted] = 1 ), KEEPFILTERS ( ISBLANK ( Orders[Finished] ) ) ) - [Matched Orders] - [Orders to Fix] - [No Log at Branch] + 0
+			```
+		formatString: #,0
+		displayFolder: Checks
+
+	/// Billing rows minus matched and left out rows. Should be zero.
+	measure 'Billing Check' = ```
+			[Billing Rows] - [Matched Jobs] - [Rows Left Out] + 0
+			```
+		formatString: #,0
+		displayFolder: Checks
+
+	/// Paused at the customer's request and left out of every count.
+	measure 'Orders on Hold' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[StageKey] = 8 ) ) + 0
+			```
+		formatString: #,0
+		displayFolder: Checks
+
+	/// Left out of every count.
+	measure 'Canceled Orders' = ```
+			CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[StageKey] = 9 ) ) + 0
+			```
+		formatString: #,0
+		displayFolder: Checks
+
+	/// Sentence at the top of the overview.
+	measure 'Overview Headline' = ```
+			VAR _Total = [Open Orders]
+			VAR _Rates =
+			    FILTER ( ADDCOLUMNS ( VALUES ( Branch[Branch] ), "@Rate", [On Time %] ), NOT ISBLANK ( [@Rate] ) )
+			VAR _Lowest = TOPN ( 1, _Rates, [@Rate], ASC, Branch[Branch], ASC )
+			RETURN
+			    IF (
+			        ISBLANK ( _Total ),
+			        "No open orders match these filters.",
+			        FORMAT ( [Past Due] + 0, "#,0" ) & " of " & FORMAT ( _Total + 0, "#,0" ) & " open orders are past due."
+			            & IF ( COUNTROWS ( _Rates ) > 1, " " & MAXX ( _Lowest, Branch[Branch] ) & " is furthest behind, with " & FORMAT ( MAXX ( _Lowest, [@Rate] ), "0%" ) & " on time." )
+			    )
+			```
+		displayFolder: Wording
+
+	/// Sentence at the top of the stuck orders page.
+	measure 'Stuck Headline' = ```
+			VAR _Late = [Past Due]
+			VAR _Stages = ADDCOLUMNS ( VALUES ( Stage[Stage] ), "@Late", [Past Due] )
+			VAR _Top = TOPN ( 1, _Stages, [@Late], DESC, Stage[Stage], ASC )
+			RETURN
+			    IF (
+			        ISBLANK ( _Late ),
+			        "Nothing is past due with these filters.",
+			        "The largest group of late orders is in " & MAXX ( _Top, Stage[Stage] ) & ", " & FORMAT ( MAXX ( _Top, [@Late] ) + 0, "#,0" ) & " of " & FORMAT ( _Late + 0, "#,0" ) & ". A supplier or the customer has to act on " & FORMAT ( DIVIDE ( [Waiting on Others] + 0, _Late ), "0%" ) & " of all late orders."
+			    )
+			```
+		displayFolder: Wording
+
+	/// Sentence at the top of the trends page.
+	measure 'Trends Headline' = ```
+			VAR _Before = [Past Due on January 1] + 0
+			VAR _Now = [Past Due Now] + 0
+			RETURN
+			    FORMAT ( [Finished On Time %], "0%" ) & " of orders finished on time in 2026. The past due list went from " & FORMAT ( _Before + 0, "#,0" ) & " on January 1 to " & FORMAT ( _Now + 0, "#,0" ) & " now."
+			```
+		displayFolder: Wording
+
+	/// Sentence at the top of the unbilled work page.
+	measure 'Billing Headline' = ```
+			VAR _Total = [Unbilled Work]
+			RETURN
+			    IF (
+			        ISBLANK ( _Total ),
+			        "No matched jobs with these filters.",
+			        "$" & FORMAT ( ( _Total + 0 ) / 1000000, "0.00" ) & "M" & " of finished work hasn't been billed. " & "$" & FORMAT ( ( [Ready to Invoice] + 0 ) / 1000, "#,0" ) & "K" & " is ready to invoice, and " & "$" & FORMAT ( ( [Held Up by Late Orders] + 0 ) / 1000, "#,0" ) & "K" & " is on jobs with a late order."
+			    )
+			```
+		displayFolder: Wording
+
+	/// Sentence at the top of the billing sheet page.
+	measure 'Sheet Headline' = ```
+			FORMAT ( [Matched Jobs] + 0, "#,0" ) & " of " & FORMAT ( [Billing Rows] + 0, "#,0" ) & " billing rows match a job. " & FORMAT ( [Rows Left Out] + 0, "#,0" ) & " are left out of the totals, and " & FORMAT ( [Unreadable Amounts] + 0, "#,0" ) & " amounts can't be read."
+			```
+		displayFolder: Wording
+
+	/// Sentence at the top of the dispatch log page.
+	measure 'Log Headline' = ```
+			IF (
+			    ISBLANK ( [Open Orders] ),
+			    "No open orders match these filters.",
+			    FORMAT ( [Matched Orders] + 0, "#,0" ) & " of " & FORMAT ( [Open Orders] + 0, "#,0" ) & " open orders match the dispatch log. " & FORMAT ( [Orders to Fix] + 0, "#,0" ) & " need a fix, and " & FORMAT ( [No Log at Branch] + 0, "#,0" ) & " are at a branch with no log."
+			)
+			```
+		displayFolder: Wording
+
+	/// Answer to the slider.
+	measure 'Plan Headline' = ```
+			VAR _Growth = [Weekly Growth]
+			VAR _Weeks = [Weeks to Clear]
+			RETURN
+			    IF (
+			        ISBLANK ( [Past Due Now] ),
+			        "Nothing is past due.",
+			        IF (
+			            ISBLANK ( _Weeks ),
+			            "The list won't clear at this pace. It needs more than " & FORMAT ( _Growth, "0" ) & " extra a week.",
+			            "The list clears in " & _Weeks & IF ( _Weeks = 1, " week", " weeks" ) & ", around " & FORMAT ( [Data Date] + 7 * _Weeks, "mmm d, yyyy" ) & "."
+			        )
+			    )
+			```
+		displayFolder: Wording
+
+	/// Pace behind the slider.
+	measure 'Growth Line' = ```
+			VAR _Growth = [Weekly Growth]
+			RETURN
+			    "Over the last 8 weeks, the past due list " & IF ( _Growth >= 0, "grew", "shrank" ) & " by " & FORMAT ( ABS ( _Growth ), "0.0" ) & " orders a week."
+			```
+		displayFolder: Wording
+
+	/// Comparison under open orders.
+	measure 'Open Note' = ```
+			VAR _Change = [Open Orders] - [Open 4 Weeks Ago]
+			RETURN
+			    IF (
+			        ISCROSSFILTERED ( Stage[Stage] ) || ISCROSSFILTERED ( Aging[Aging Status] ) || ISCROSSFILTERED ( 'Log Match'[Match Result] ) || ISCROSSFILTERED ( Team[Team] ),
+			        "For the filters picked",
+			        IF ( ABS ( _Change ) < 0.05, "Same as 4 weeks ago", IF ( _Change >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _Change ), "#,0" ) & " vs 4 weeks ago" )
+			    )
+			```
+		displayFolder: Wording
+
+	/// Comparison under past due.
+	measure 'Past Due Note' = ```
+			VAR _Change = [Past Due] - [Past Due 4 Weeks Ago]
+			RETURN
+			    IF (
+			        ISCROSSFILTERED ( Stage[Stage] ) || ISCROSSFILTERED ( Aging[Aging Status] ) || ISCROSSFILTERED ( 'Log Match'[Match Result] ) || ISCROSSFILTERED ( Team[Team] ),
+			        "For the filters picked",
+			        IF ( ABS ( _Change ) < 0.05, "Same as 4 weeks ago", IF ( _Change >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _Change ), "#,0" ) & " vs 4 weeks ago" )
+			    )
+			```
+		displayFolder: Wording
+
+	/// Comparison under on time %.
+	measure 'On Time Note' = ```
+			VAR _Change = ( [On Time %] - DIVIDE ( [Open 4 Weeks Ago] - [Past Due 4 Weeks Ago], [Open 4 Weeks Ago] ) ) * 100
+			RETURN
+			    IF (
+			        ISCROSSFILTERED ( Stage[Stage] ) || ISCROSSFILTERED ( Aging[Aging Status] ) || ISCROSSFILTERED ( 'Log Match'[Match Result] ) || ISCROSSFILTERED ( Team[Team] ),
+			        "For the filters picked",
+			        IF ( ABS ( _Change ) < 0.05, "Same as 4 weeks ago", IF ( _Change >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _Change ), "0.0" ) & " points vs 4 weeks ago" )
+			    )
+			```
+		displayFolder: Wording
+
+	/// Note under due soon.
+	measure 'Due Soon Note' = ```
+			FORMAT ( DIVIDE ( [Due Soon] + 0, [Open Orders], 0 ), "0%" ) & " of open orders"
+			```
+		displayFolder: Wording
+
+	/// Note under past due.
+	measure 'Past Due Share Note' = ```
+			FORMAT ( DIVIDE ( [Past Due] + 0, [Open Orders], 0 ), "0%" ) & " of open orders"
+			```
+		displayFolder: Wording
+
+	/// Note under waiting on others.
+	measure 'Others Note' = ```
+			FORMAT ( DIVIDE ( [Waiting on Others] + 0, [Past Due], 0 ), "0%" ) & " of late orders"
+			```
+		displayFolder: Wording
+
+	/// Note under not assigned.
+	measure 'Unassigned Note' = ```
+			FORMAT ( DIVIDE ( [Not Assigned] + 0, [Open Orders], 0 ), "0%" ) & " of open orders"
+			```
+		displayFolder: Wording
+
+	/// Note under 31+ days late.
+	measure 'Very Late Note' = ```
+			FORMAT ( DIVIDE ( [31+ Days Late] + 0, [Past Due], 0 ), "0%" ) & " of late orders"
+			```
+		displayFolder: Wording
+
+	/// Note under orders to fix.
+	measure 'Fix Note' = ```
+			FORMAT ( DIVIDE ( [Orders to Fix] + 0, [Open Orders], 0 ), "0%" ) & " of open orders"
+			```
+		displayFolder: Wording
+
+	/// Note under no log at branch.
+	measure 'No Log Note' = ```
+			FORMAT ( DIVIDE ( [No Log at Branch] + 0, [Open Orders], 0 ), "0%" ) & " of open orders"
+			```
+		displayFolder: Wording
+
+	/// Note under late orders to fix.
+	measure 'Late Fix Note' = ```
+			FORMAT ( DIVIDE ( [Late Orders to Fix] + 0, [Past Due], 0 ), "0%" ) & " of late orders"
+			```
+		displayFolder: Wording
+
+	/// Note under ready to invoice.
+	measure 'Ready Note' = ```
+			FORMAT ( DIVIDE ( [Ready to Invoice] + 0, [Unbilled Work], 0 ), "0%" ) & " of unbilled work"
+			```
+		displayFolder: Wording
+
+	/// Note under held up by late orders.
+	measure 'Held Note' = ```
+			FORMAT ( DIVIDE ( [Held Up by Late Orders] + 0, [Unbilled Work], 0 ), "0%" ) & " of unbilled work"
+			```
+		displayFolder: Wording
+
+	/// Note under unbilled work.
+	measure 'Unbilled Note' = ```
+			FORMAT ( DIVIDE ( [Unbilled Work] + 0, [Work Done to Date], 0 ), "0%" ) & " of work done to date"
+			```
+		displayFolder: Wording
+
+	/// Note under rows left out.
+	measure 'Left Out Note' = ```
+			FORMAT ( DIVIDE ( [Rows Left Out] + 0, [Billing Rows], 0 ), "0%" ) & " of rows"
+			```
+		displayFolder: Wording
+
+	/// Note under unreadable amounts.
+	measure 'Unreadable Note' = ```
+			FORMAT ( DIVIDE ( [Unreadable Amounts] + 0, [Billing Rows], 0 ), "0%" ) & " of rows"
+			```
+		displayFolder: Wording
+
+	/// Note under matched jobs.
+	measure 'Jobs Note' = ```
+			FORMAT ( [Jobs Billed Ahead] + 0, "#,0" ) & " billed ahead of the work"
+			```
+		displayFolder: Wording
+
+	/// Note under billed this month.
+	measure 'Month Note' = ```
+			FORMAT ( [Closed but Unbilled] + 0, "#,0" ) & " closed jobs still unbilled"
+			```
+		displayFolder: Wording
+
+	/// Note under finished orders.
+	measure 'Finished Note' = ```
+			VAR _Gap = [Opened Orders] - [Finished Orders]
+			RETURN
+			    FORMAT ( ABS ( _Gap ), "#,0" ) & IF ( _Gap >= 0, " fewer", " more" ) & " than were opened"
+			```
+		displayFolder: Wording
+
+	/// Note under finished on time.
+	measure 'Finished Rate Note' = ```
+			"December: " & FORMAT ( CALCULATE ( [Finished On Time %], KEEPFILTERS ( 'Calendar'[Month] = "Dec" ) ), "0%" )
+			```
+		displayFolder: Wording
+
+	/// Fixed note under a card.
+	measure 'Target Note' = ```
+			"The target is 90%"
+			```
+		displayFolder: Wording
+
+	/// Fixed note under a card.
+	measure 'Days Note' = ```
+			"Days since opened"
+			```
+		displayFolder: Wording
+
+	/// Fixed note under a card.
+	measure 'Late Days Note' = ```
+			"Days past the goal"
+			```
+		displayFolder: Wording
+
+	/// Fixed note under a card.
+	measure 'Year Note' = ```
+			"January 1 through December 28"
+			```
+		displayFolder: Wording
+
+	/// Fixed note under a card.
+	measure 'Sheet Note' = ```
+			"Every row in the billing sheet"
+			```
+		displayFolder: Wording
+
+	/// Red for past due, amber for due soon, and teal for on time.
+	measure 'Aging Color' = ```
+			SWITCH ( SELECTEDVALUE ( Aging[Aging Status] ), "Past Due", "#A2321F", "Due Soon", "#B7791F", "#36798F" )
+			```
+		displayFolder: Wording
+
+	/// Marks the branch with the lowest share on time.
+	measure 'Branch Color' = ```
+			IF ( [On Time %] = MINX ( ALLSELECTED ( Branch[Branch] ), [On Time %] ), "#A2321F", "#36798F" )
+			```
+		displayFolder: Wording
+
+	/// Marks late orders in lists.
+	measure 'Days Left Color' = ```
+			IF ( [Order Days Left] < 0, "#A2321F", "#17212D" )
+			```
+		displayFolder: Wording
+
+	/// Marks past due counts in tables.
+	measure 'Past Due Color' = ```
+			IF ( [Past Due] > 0, "#A2321F", "#17212D" )
+			```
+		displayFolder: Wording
+
+	/// Names the bar the pop-up card describes.
+	measure 'Tooltip Name' = ```
+			CONCATENATEX (
+			    FILTER (
+			        {
+			            ( 1, IF ( ISFILTERED ( Branch[Branch] ), SELECTEDVALUE ( Branch[Branch] ) ) ),
+			            ( 2, IF ( ISFILTERED ( Stage[Stage] ), SELECTEDVALUE ( Stage[Stage] ) ) ),
+			            ( 3, IF ( ISFILTERED ( Stage[Who Can Move It] ), SELECTEDVALUE ( Stage[Who Can Move It] ) ) ),
+			            ( 4, IF ( ISFILTERED ( Orders[Equipment] ), SELECTEDVALUE ( Orders[Equipment] ) ) )
+			        },
+			        NOT ISBLANK ( [Value2] )
+			    ),
+			    [Value2],
+			    ", ",
+			    [Value1], ASC
+			)
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Order Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( SELECTEDVALUE ( Orders[Order] ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Site Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( CALCULATE ( SELECTEDVALUE ( Job[Site] ), CROSSFILTER ( Orders[JobKey], Job[JobKey], BOTH ) ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Job Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( CALCULATE ( SELECTEDVALUE ( Job[Job] ), CROSSFILTER ( Orders[JobKey], Job[JobKey], BOTH ) ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Equipment Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( SELECTEDVALUE ( Orders[Equipment] ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Priority Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( SELECTEDVALUE ( Orders[Priority] ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Opened Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), FORMAT ( SELECTEDVALUE ( Orders[Opened] ), "mmm d, yyyy" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Due Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), FORMAT ( SELECTEDVALUE ( Orders[Due] ), "mmm d, yyyy" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Team From Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( SELECTEDVALUE ( Orders[Team From] ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Stage in Log Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( SELECTEDVALUE ( Orders[Stage in Log] ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Fix Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( CALCULATE ( SELECTEDVALUE ( 'Log Match'[How to Fix It] ), CROSSFILTER ( Orders[MatchKey], 'Log Match'[MatchKey], BOTH ) ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Shown when one order is picked in the table.
+	measure 'Note Picked' = ```
+			IF ( HASONEVALUE ( Orders[Order] ), COALESCE ( SELECTEDVALUE ( Orders[Note] ), "None" ), "-" )
+			```
+		displayFolder: Selected Order
+
+	/// Open Orders, shown as 0 when nothing matches.
+	measure 'Open Orders Card' = ```
+			[Open Orders] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Past Due, shown as 0 when nothing matches.
+	measure 'Past Due Card' = ```
+			[Past Due] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Due Soon, shown as 0 when nothing matches.
+	measure 'Due Soon Card' = ```
+			[Due Soon] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Average Days Late, shown as 0 when nothing matches.
+	measure 'Average Days Late Card' = ```
+			[Average Days Late] + 0
+			```
+		formatString: #,0.0
+		displayFolder: Cards
+
+	/// Waiting on Others, shown as 0 when nothing matches.
+	measure 'Waiting on Others Card' = ```
+			[Waiting on Others] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Not Assigned, shown as 0 when nothing matches.
+	measure 'Not Assigned Card' = ```
+			[Not Assigned] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// 31+ Days Late, shown as 0 when nothing matches.
+	measure '31+ Days Late Card' = ```
+			[31+ Days Late] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Orders to Fix, shown as 0 when nothing matches.
+	measure 'Orders to Fix Card' = ```
+			[Orders to Fix] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// No Log at Branch, shown as 0 when nothing matches.
+	measure 'No Log at Branch Card' = ```
+			[No Log at Branch] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Late Orders to Fix, shown as 0 when nothing matches.
+	measure 'Late Orders to Fix Card' = ```
+			[Late Orders to Fix] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Matched Jobs, shown as 0 when nothing matches.
+	measure 'Matched Jobs Card' = ```
+			[Matched Jobs] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Unbilled Work, shown as 0 when nothing matches.
+	measure 'Unbilled Work Card' = ```
+			[Unbilled Work] + 0
+			```
+		formatString: \$#,0,,.00\M
+		displayFolder: Cards
+
+	/// Ready to Invoice, shown as 0 when nothing matches.
+	measure 'Ready to Invoice Card' = ```
+			[Ready to Invoice] + 0
+			```
+		formatString: \$#,0,.\K
+		displayFolder: Cards
+
+	/// Held Up by Late Orders, shown as 0 when nothing matches.
+	measure 'Held Up by Late Orders Card' = ```
+			[Held Up by Late Orders] + 0
+			```
+		formatString: \$#,0,.\K
+		displayFolder: Cards
+
+	/// Billed This Month, shown as 0 when nothing matches.
+	measure 'Billed This Month Card' = ```
+			[Billed This Month] + 0
+			```
+		formatString: \$#,0,.\K
+		displayFolder: Cards
+
+	/// Billing Rows, shown as 0 when nothing matches.
+	measure 'Billing Rows Card' = ```
+			[Billing Rows] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Rows Left Out, shown as 0 when nothing matches.
+	measure 'Rows Left Out Card' = ```
+			[Rows Left Out] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Unreadable Amounts, shown as 0 when nothing matches.
+	measure 'Unreadable Amounts Card' = ```
+			[Unreadable Amounts] + 0
+			```
+		formatString: #,0
+		displayFolder: Cards
+
+	/// Median Age, shown as 0 when nothing matches.
+	measure 'Median Age Card' = ```
+			[Median Age] + 0
+			```
+		formatString: #,0.0
+		displayFolder: Cards
+
+	/// Date of the last refresh, Pacific time.
+	measure 'Last Refresh Date' = ```
+			FORMAT ( MAX ( 'Last Refresh'[Refreshed At] ), "mmm d, yyyy" )
+			```
+		displayFolder: Dates
+
+	/// The data date as words.
+	measure 'Data Date Text' = ```
+			FORMAT ( [Data Date], "mmm d, yyyy" )
+			```
+		displayFolder: Dates
+
+	/// Line at the bottom of the page menu.
+	measure 'Open Orders Line' = ```
+			"Open orders as of " & SUBSTITUTE ( [Data Date Text], " ", UNICHAR ( 160 ) )
+			```
+		displayFolder: Dates
+
+	/// Line at the bottom of the page menu.
+	measure 'Refresh Line' = ```
+			"Last refreshed " & SUBSTITUTE ( [Last Refresh Date], " ", UNICHAR ( 160 ) )
+			```
+		displayFolder: Dates
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Open Orders by Days from Goal' = ```
+			1.18 * MAXX ( VALUES ( Aging[Days from Goal] ), [Open Orders] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Open Orders by Stage' = ```
+			1.18 * MAXX ( VALUES ( Stage[Stage] ), [Open Orders] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Open Orders by Who Can Move It' = ```
+			1.18 * MAXX ( VALUES ( Stage[Who Can Move It] ), [Open Orders] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Open Orders by Equipment' = ```
+			1.18 * MAXX ( VALUES ( Orders[Equipment] ), [Open Orders] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Open Orders by Match Result' = ```
+			1.18 * MAXX ( VALUES ( 'Log Match'[Match Result] ), [Open Orders] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Orders to Fix by Days from Goal' = ```
+			1.18 * MAXX ( VALUES ( Aging[Days from Goal] ), [Orders to Fix] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Rows Left Out by Billing Match' = ```
+			1.18 * MAXX ( VALUES ( 'Billing Match'[Billing Match] ), [Rows Left Out] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Unbilled Work by Coordinator' = ```
+			1.18 * MAXX ( VALUES ( Billing[Coordinator] ), [Unbilled Work] )
+			```
+		formatString: #,0
+		isHidden
+		displayFolder: Chart Axes
+
+	/// End of the chart's axis, with space for the longest bar's label.
+	measure 'Axis for Share of Unbilled by Branch' = ```
+			1.18 * MAXX ( VALUES ( Branch[Branch] ), MAX ( [Share of Unbilled], [Share of Jobs] ) )
+			```
+		formatString: 0.0%
+		isHidden
+		displayFolder: Chart Axes
+
+	column Blank
+		isHidden
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Blank
+
+	partition 'Key Measures' = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Blank = text], {{null}})
+				in
+				    Source

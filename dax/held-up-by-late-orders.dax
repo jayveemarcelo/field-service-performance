@@ -1,0 +1,5 @@
+Unbilled Work =
+CALCULATE ( SUM ( Billing[Unbilled] ), KEEPFILTERS ( 'Billing Match'[ResultKey] = 1 ) )
+
+Held Up by Late Orders =
+CALCULATE ( [Unbilled Work], FILTER ( VALUES ( Job[JobKey] ), [Past Due] > 0 ) )

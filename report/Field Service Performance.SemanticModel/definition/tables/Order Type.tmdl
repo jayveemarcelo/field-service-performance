@@ -1,0 +1,35 @@
+/// Types of service order, each with its goal in days.
+table 'Order Type'
+
+	column TypeKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: TypeKey
+
+	column 'Order Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Order Type
+		sortByColumn: TypeKey
+
+	column 'Goal Days'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Goal Days
+
+	partition 'Order Type' = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "C6ksSPVOrdTxL0pJLVIIqSxI1XHPT8xRcEmsLOYy1AlKLUjMLCrWMecy0vHMKy5ITS7JzM8r1jEy5DIGCZQk5uQkQoSMDbgA"
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"TypeKey", "Order Type", "Goal Days"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"TypeKey", Int64.Type}, {"Order Type", type text}, {"Goal Days", Int64.Type}}, "en-US")
+				in
+				    Typed

@@ -1,0 +1,98 @@
+{
+ "by_branch": [
+  {
+   "branch": "Phoenix",
+   "open_orders": 157,
+   "past_due": 72,
+   "on_time": 0.5414
+  },
+  {
+   "branch": "Denver",
+   "open_orders": 104,
+   "past_due": 27,
+   "on_time": 0.7404
+  },
+  {
+   "branch": "Dallas",
+   "open_orders": 83,
+   "past_due": 21,
+   "on_time": 0.747
+  },
+  {
+   "branch": "Boise",
+   "open_orders": 52,
+   "past_due": 13,
+   "on_time": 0.75
+  },
+  {
+   "branch": "Tulsa",
+   "open_orders": 81,
+   "past_due": 14,
+   "on_time": 0.8272
+  }
+ ],
+ "late_by_stage": [
+  {
+   "stage": "Waiting on Parts",
+   "who_can_move_it": "Supplier",
+   "late_orders": 71
+  },
+  {
+   "stage": "Waiting on Customer",
+   "who_can_move_it": "Customer",
+   "late_orders": 25
+  },
+  {
+   "stage": "Final Review",
+   "who_can_move_it": "Our Team",
+   "late_orders": 21
+  },
+  {
+   "stage": "Scheduled",
+   "who_can_move_it": "Our Team",
+   "late_orders": 16
+  },
+  {
+   "stage": "On Site",
+   "who_can_move_it": "Our Team",
+   "late_orders": 11
+  },
+  {
+   "stage": "New",
+   "who_can_move_it": "Our Team",
+   "late_orders": 3
+  }
+ ],
+ "billing": {
+  "unbilled": 5167739.84,
+  "ready_to_invoice": 551359.51,
+  "held_up_by_late_orders": 773557.73
+ },
+ "checks": [
+  [
+   "Late orders by branch equal late orders by stage",
+   147,
+   147
+  ],
+  [
+   "Late orders from the due dates equal the report's stored aging",
+   147,
+   147.0
+  ],
+  [
+   "Unbilled equals work done minus work billed, on matched jobs",
+   5167739.84,
+   5167739.84
+  ],
+  [
+   "Matched rows plus rows left out equal every billing row",
+   1039.0,
+   1039.0
+  ],
+  [
+   "Order count before and after joining every dimension",
+   22518.0,
+   22518.0
+  ]
+ ]
+}

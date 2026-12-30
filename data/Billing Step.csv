@@ -1,0 +1,9 @@
+StepKey,Billing Step,Who Acts Next
+1,Work in Progress,Operations
+2,Paperwork Missing,Operations
+3,Parts Cost Missing,Supplier
+4,Price Check,Finance
+5,Customer Approval,Customer
+6,Purchase Order Needed,Customer
+7,Ready to Invoice,Finance
+8,Closed,No One

@@ -1,0 +1,17 @@
+/// The day the open orders were counted.
+table Snapshot
+
+	column 'Data Date'
+		isHidden
+		dataType: dateTime
+		formatString: mmm d, yyyy
+		summarizeBy: none
+		sourceColumn: Data Date
+
+	partition Snapshot = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [#"Data Date" = date], {{#date(2026, 12, 28)}})
+				in
+				    Source

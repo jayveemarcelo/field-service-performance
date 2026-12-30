@@ -1,0 +1,34 @@
+/// Branches, and whether each one keeps a dispatch log.
+table Branch
+
+	column BranchKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: BranchKey
+
+	column Branch
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Branch
+
+	column 'Dispatch Log'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Dispatch Log
+
+	partition Branch = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "cypKzEvO8E6t1HECs3RcMosLEkuSMxR88tO5DHVcUvPKUot0IlOLuYx0AjLyU/MyK8A8Yx2XxJycxGIwx0QnpDSnOBHMNtVxys8sTtXxy+cCAA=="
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"BranchKey", "Branch", "Dispatch Log"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"BranchKey", Int64.Type}, {"Branch", type text}, {"Dispatch Log", type text}}, "en-US")
+				in
+				    Typed

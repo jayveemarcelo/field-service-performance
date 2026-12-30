@@ -1,0 +1,30 @@
+/// Service teams. Key 0 holds orders nobody owns yet.
+table Team
+
+	column TeamKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: TeamKey
+
+	column Team
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Team
+		sortByColumn: TeamKey
+
+	partition Team = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "PcpNCsIwEAbQ/XeKHGAWnZn0x6XSnSAueoGAgwbSFoyK3l4KSXdv8SYL89l+NFmY0dBlfbljzvG+2A1Moy0fezqGVAq0UuErPVq6PlZb4tcxut2Cfrdi2O1xoDGkFLJjcFMtYK5WsFR7sNL0Tjls3RcKuC1UcEenNWbbQl8o4KFQ8Qc="
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 2, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"TeamKey", "Team"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"TeamKey", Int64.Type}, {"Team", type text}}, "en-US")
+				in
+				    Typed

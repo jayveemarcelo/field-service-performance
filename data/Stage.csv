@@ -1,0 +1,10 @@
+StageKey,Stage,Who Can Move It
+1,New,Our Team
+2,Scheduled,Our Team
+3,On Site,Our Team
+4,Waiting on Parts,Supplier
+5,Waiting on Customer,Customer
+6,Final Review,Our Team
+7,Completed,No One
+8,On Hold,No One
+9,Canceled,No One

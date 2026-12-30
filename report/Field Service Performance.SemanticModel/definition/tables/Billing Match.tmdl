@@ -1,0 +1,30 @@
+/// Result of comparing each billing row with the service system.
+table 'Billing Match'
+
+	column ResultKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: ResultKey
+
+	column 'Billing Match'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Billing Match
+		sortByColumn: ResultKey
+
+	partition 'Billing Match' = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "HcW5DcMwDAXQnlNwADa5Fkg6X0WcBSzpwyYgS4BJJ/D2BvKa94bt2Vsc8tSctczcTx4Xush/JLpKUwMP+xqwca9mWma6yVCdtfCI7asRPB7mWOkunZoj8eenEfSQ11QiMhI3NdAJ"
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 2, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"ResultKey", "Billing Match"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"ResultKey", Int64.Type}, {"Billing Match", type text}}, "en-US")
+				in
+				    Typed

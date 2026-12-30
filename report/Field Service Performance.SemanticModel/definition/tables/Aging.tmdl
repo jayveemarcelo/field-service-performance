@@ -1,0 +1,35 @@
+/// Groups of days before or after the goal.
+table Aging
+
+	column AgingKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: AgingKey
+
+	column 'Days from Goal'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Days from Goal
+		sortByColumn: AgingKey
+
+	column 'Aging Status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Aging Status
+
+	partition Aging = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "bc3NCsIwEATge55i704gMfXnWgh4UKxQXyCHbSnYpJjNoW8vihSF3ob5Bqbuh9ifeYYPc6bumUY6pfBA/e6plSAlKwtrN/RZXLgTNJHuw8hqi0pbswIORruf3hemNqWoKlh9+EIQxi1kIV9Y7XDUzqzJHm45/wODaxJqJo5LUC8="
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"AgingKey", "Days from Goal", "Aging Status"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"AgingKey", Int64.Type}, {"Days from Goal", type text}, {"Aging Status", type text}}, "en-US")
+				in
+				    Typed

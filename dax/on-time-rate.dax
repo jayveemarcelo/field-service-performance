@@ -1,0 +1,8 @@
+Open Orders =
+CALCULATE ( COUNTROWS ( Orders ), KEEPFILTERS ( Orders[AgingKey] > 0 ) )
+
+On Time =
+CALCULATE ( [Open Orders], KEEPFILTERS ( Aging[Aging Status] IN { "On Time", "Due Soon" } ) )
+
+On Time % =
+DIVIDE ( [On Time] + 0, [Open Orders] )

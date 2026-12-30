@@ -1,0 +1,35 @@
+/// What a job is waiting for before it can be billed.
+table 'Billing Step'
+
+	column StepKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: StepKey
+
+	column 'Billing Step'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Billing Step
+		sortByColumn: StepKey
+
+	column 'Who Acts Next'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Who Acts Next
+
+	partition 'Billing Step' = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "TYy9TsQwEAZ7P8U+wDb80x6RkE6IxCLF1Zb9KbHOeK1d5+DeHtEE2pnRzB3tDVd+yaXkutDc0fi0Ch1iNxrx3d0Nn0TPlCt5lUVhxlODhp6lmrtlHxr06zd5z2a5Lv/1Hfug3WgQ67uft9ZKhrp79pojaFgRz/yaa6gR7oGHzbp8QunQmsollJ24R/abxjUYaNIEpRFISH/BE38gpCt1oWO9SI7Yx888FDEkHoWmCvcD"
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"StepKey", "Billing Step", "Who Acts Next"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"StepKey", Int64.Type}, {"Billing Step", type text}, {"Who Acts Next", type text}}, "en-US")
+				in
+				    Typed

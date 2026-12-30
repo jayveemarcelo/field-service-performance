@@ -1,0 +1,52 @@
+relationship 0bd1e617-ebce-e43f-e9ef-7e6ca4aee777
+	fromColumn: Orders.BranchKey
+	toColumn: Branch.BranchKey
+
+relationship bf685f60-2dc9-e028-4eca-5469dc4de81e
+	fromColumn: Orders.TypeKey
+	toColumn: 'Order Type'.TypeKey
+
+relationship a6f71ca9-1804-d44d-2a06-70a1be39b17e
+	fromColumn: Orders.TeamKey
+	toColumn: Team.TeamKey
+
+relationship 0e4769ef-3e67-d4d7-72b8-e7738c55b3c6
+	fromColumn: Orders.StageKey
+	toColumn: Stage.StageKey
+
+relationship 56c393ba-4885-4b59-12db-88e6305cfa6e
+	fromColumn: Orders.AgingKey
+	toColumn: Aging.AgingKey
+
+relationship b588d80c-78bb-0401-e10d-7e2b8b4711ed
+	fromColumn: Orders.MatchKey
+	toColumn: 'Log Match'.MatchKey
+
+relationship 06cb6f5e-9621-58f4-806d-cc08c12d1d37
+	fromColumn: Orders.JobKey
+	toColumn: Job.JobKey
+
+relationship c6210d52-9210-1954-e4b2-c54832474eed
+	fromColumn: Orders.Opened
+	toColumn: Calendar.Date
+
+relationship 5782dc7f-13db-9b43-f01c-9a52a8ff2576
+	isActive: false
+	fromColumn: Orders.Finished
+	toColumn: Calendar.Date
+
+relationship 764aec1c-a329-4844-75e0-c0ce2b2218e5
+	fromColumn: Billing.BranchKey
+	toColumn: Branch.BranchKey
+
+relationship 3c954914-6ca7-b927-93d5-90f7f70b9a97
+	fromColumn: Billing.StepKey
+	toColumn: 'Billing Step'.StepKey
+
+relationship d451bfbd-25be-f2c2-ef4a-41391a1b6cc3
+	fromColumn: Billing.ResultKey
+	toColumn: 'Billing Match'.ResultKey
+
+relationship c556eec6-00f8-ff0b-c5e1-bfe5b0339d2d
+	fromColumn: Billing.JobKey
+	toColumn: Job.JobKey

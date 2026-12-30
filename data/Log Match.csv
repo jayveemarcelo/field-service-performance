@@ -1,0 +1,8 @@
+MatchKey,Match Result,How to Fix It
+1,Matched,Nothing to fix
+2,Status Differs,Agree on the stage and update the older record
+3,Missing from Log,Add the order to the dispatch log
+4,No Status in Log,Fill in the stage in the dispatch log
+5,Listed Twice,Remove the extra row from the dispatch log
+6,Branch Has No Log,Start a dispatch log at this branch
+0,Not Checked,Only open orders are checked

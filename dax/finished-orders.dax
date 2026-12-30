@@ -1,0 +1,10 @@
+Finished Orders =
+CALCULATE (
+    COUNTROWS ( Orders ),
+    KEEPFILTERS ( Orders[Counted] = 1 ),
+    KEEPFILTERS ( NOT ISBLANK ( Orders[Finished] ) ),
+    USERELATIONSHIP ( Orders[Finished], 'Calendar'[Date] )
+)
+
+Finished On Time % =
+DIVIDE ( CALCULATE ( [Finished Orders], KEEPFILTERS ( Orders[Finished On Time] = 1 ) ), [Finished Orders] )

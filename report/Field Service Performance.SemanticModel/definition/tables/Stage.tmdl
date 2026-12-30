@@ -1,0 +1,35 @@
+/// Order stages and who has to act next.
+table Stage
+
+	column StageKey
+		isKey
+		isHidden
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: StageKey
+
+	column Stage
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Stage
+		sortByColumn: StageKey
+
+	column 'Who Can Move It'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Who Can Move It
+
+	partition Stage = m
+		mode: import
+		source =
+				let
+				    Packed = Text.Combine({
+				        "TY3LCsIwFAX3+Yr7AXfjW9cBUcRWjNB1aA9tII+SJhX/XrrQdjfMOTAq6RY3fFhNwFUXSGpP9zCCrkmsuMCbyxzpBe3EmlXdockWzSw3XHpSJmFWW660Sca3FDw9dEwDq9z31iCK3XKTeUjBIfIPxJ7PxmtLT4xmmT6wDK63SGi4CFR6iOMUvgT7FyeW2tew8+UL"
+				    }),
+				    File = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.Deflate),
+				    Rows = Csv.Document(File, [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"StageKey", "Stage", "Who Can Move It"}),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"StageKey", Int64.Type}, {"Stage", type text}, {"Who Can Move It", type text}}, "en-US")
+				in
+				    Typed
